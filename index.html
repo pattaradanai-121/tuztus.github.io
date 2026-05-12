@@ -540,6 +540,115 @@
       transform: translateY(0);
     }
 
+    /* ── GALLERY MODAL ── */
+    #gallery-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.97);
+      z-index: 2000;
+      flex-direction: column;
+    }
+    .gal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 2.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+      flex-shrink: 0;
+    }
+    .gal-header-tag {
+      font-size: 0.58rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 0.3rem;
+    }
+    .gal-header-title {
+      font-family: var(--display);
+      font-size: 1.8rem;
+      letter-spacing: 0.05em;
+    }
+    .gal-close {
+      background: none;
+      border: 1px solid rgba(255,255,255,0.15);
+      color: rgba(255,255,255,0.5);
+      width: 40px; height: 40px;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .gal-close:hover { background: rgba(255,255,255,0.06); color: white; }
+    .gal-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 1rem 4.5rem;
+      min-height: 0;
+    }
+    .gal-main img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .gal-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: rgba(255,255,255,0.6);
+      width: 44px; height: 44px;
+      font-size: 1.2rem;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+      z-index: 1;
+    }
+    .gal-nav:hover { background: var(--red); border-color: var(--red); color: white; }
+    .gal-nav.gal-prev { left: 1rem; }
+    .gal-nav.gal-next { right: 1rem; }
+    .gal-nav[hidden] { display: none; }
+    .gal-counter {
+      position: absolute;
+      bottom: 0.6rem;
+      right: 1.2rem;
+      font-size: 0.58rem;
+      letter-spacing: 0.15em;
+      color: rgba(255,255,255,0.2);
+    }
+    .gal-strip {
+      padding: 0.85rem 2.5rem;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      flex-shrink: 0;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.15) transparent;
+    }
+    .gal-thumb {
+      width: 80px; height: 58px;
+      flex-shrink: 0;
+      border: 2px solid transparent;
+      overflow: hidden;
+      cursor: pointer;
+      background: none; padding: 0;
+      transition: border-color 0.15s;
+      opacity: 0.55;
+    }
+    .gal-thumb:hover { opacity: 0.85; }
+    .gal-thumb.active { border-color: var(--red); opacity: 1; }
+    .gal-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Work card click cursor */
+    .work-card { cursor: pointer; }
+
     @media (max-width: 768px) {
       #hero { padding: 1.5rem; }
       #about, #contact { grid-template-columns: 1fr; gap: 3rem; padding: 4rem 1.5rem; }
@@ -699,6 +808,24 @@
     </div>
   </section>
 
+  <!-- GALLERY MODAL -->
+  <div id="gallery-modal">
+    <div class="gal-header">
+      <div>
+        <p class="gal-header-tag" id="gal-tag"></p>
+        <h2 class="gal-header-title" id="gal-title"></h2>
+      </div>
+      <button class="gal-close" onclick="closeGallery()">✕</button>
+    </div>
+    <div class="gal-main">
+      <button class="gal-nav gal-prev" id="gal-prev" onclick="galNav(-1)">←</button>
+      <img id="gal-img" src="" alt=""/>
+      <button class="gal-nav gal-next" id="gal-next" onclick="galNav(1)">→</button>
+      <span class="gal-counter" id="gal-counter"></span>
+    </div>
+    <div class="gal-strip" id="gal-strip"></div>
+  </div>
+
   <!-- FOOTER -->
   <footer>
     <p class="footer-logo">T.UZ</p>
@@ -707,7 +834,11 @@
   </footer>
 
   <script>
-    // Load portfolio data from localStorage (set via admin.html)
+    // Load portfolio data from localStorage and wire up gallery
+    var _galImages = [];
+    var _galIdx = 0;
+    var _galWork = [];
+
     (function() {
       var d;
       try { var r = localStorage.getItem('tuzPortfolioData'); d = r ? JSON.parse(r) : null; } catch(e) {}
@@ -715,6 +846,7 @@
 
       function txt(id, val) { var el=document.getElementById(id); if(el&&val!=null) el.textContent=val; }
       function html(id, val) { var el=document.getElementById(id); if(el&&val!=null) el.innerHTML=val; }
+      function esc(s) { return s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'):'' ; }
 
       if (d.hero) {
         txt('hero-tag', d.hero.tag);
@@ -733,20 +865,25 @@
         if (d.about.skills) {
           var sg = document.getElementById('skills-grid');
           if (sg) sg.innerHTML = d.about.skills.map(function(s,i){
-            return '<div class="skill-item"><p class="skill-num">'+String(i+1).padStart(2,'0')+'</p><p class="skill-name">'+s+'</p></div>';
+            return '<div class="skill-item"><p class="skill-num">'+String(i+1).padStart(2,'0')+'</p><p class="skill-name">'+esc(s)+'</p></div>';
           }).join('');
         }
       }
 
-      if (d.work) {
+      if (d.work && d.work.length) {
+        _galWork = d.work;
         var grid = document.getElementById('work-grid');
         if (grid) {
-          grid.innerHTML = d.work.map(function(item) {
-            var style = item.image ? 'background-image:url("'+item.image+'");background-size:cover;background-position:center;' : '';
-            var bg = item.image ? '' : '<div class="work-card-bg">'+(item.symbol||'✦')+'</div>';
-            var inner = '<div class="work-card-inner"><p class="work-card-tag">'+item.tag+'</p><p class="work-card-title">'+item.title+'</p></div>';
-            var card = '<div class="work-card'+(item.image?' has-image':'')+'" style="'+style+'">'+bg+inner+'</div>';
-            return item.link ? '<a href="'+item.link+'" target="_blank" style="text-decoration:none;display:block;">'+card+'</a>' : card;
+          grid.innerHTML = d.work.map(function(item, i) {
+            // backward compat: old data used 'image', new uses 'cover'
+            var coverSrc = item.cover || item.image || null;
+            var hasImg = !!coverSrc;
+            var hasGal = hasImg || (item.gallery && item.gallery.length > 0);
+            var style = hasImg ? 'background-image:url("'+coverSrc+'");background-size:cover;background-position:center;' : '';
+            var bg = hasImg ? '' : '<div class="work-card-bg">'+(item.symbol||'✦')+'</div>';
+            var inner = '<div class="work-card-inner"><p class="work-card-tag">'+esc(item.tag)+'</p><p class="work-card-title">'+esc(item.title)+'</p></div>';
+            var clickAttr = hasGal ? ' onclick="openGallery('+i+')"' : (item.link ? ' onclick="window.open(\''+item.link+'\',\'_blank\')"' : '');
+            return '<div class="work-card'+(hasImg?' has-image':'')+'"'+clickAttr+' style="'+style+'">'+bg+inner+'</div>';
           }).join('');
         }
       }
@@ -754,19 +891,73 @@
       if (d.contact) {
         if (d.contact.heading) {
           var pts = d.contact.heading.split('\n');
-          html('contact-heading', pts.map(function(p,i){ return i===1?'<span class="accent">'+p+'</span>':p; }).join('<br/>'));
+          html('contact-heading', pts.map(function(p,i){ return i===1?'<span class="accent">'+esc(p)+'</span>':esc(p); }).join('<br/>'));
         }
         if (d.contact.sub) html('contact-sub', d.contact.sub.replace(/\n/g,'<br/>'));
         if (d.contact.social) {
           var sl = document.getElementById('social-list');
           if (sl) sl.innerHTML = d.contact.social.map(function(s){
-            return '<li class="social-item"><a href="'+s.url+'" target="_blank" class="social-link"><span class="social-platform">'+s.platform+'</span><span class="social-handle">'+s.handle+'</span></a></li>';
+            return '<li class="social-item"><a href="'+s.url+'" target="_blank" class="social-link"><span class="social-platform">'+esc(s.platform)+'</span><span class="social-handle">'+esc(s.handle)+'</span></a></li>';
           }).join('');
         }
       }
 
       if (d.settings) txt('footer-copy', d.settings.footerCopy);
     })();
+
+    function openGallery(workIdx) {
+      var item = _galWork[workIdx];
+      if (!item) return;
+      var imgs = [];
+      var coverSrc = item.cover || item.image || null;
+      if (coverSrc) imgs.push(coverSrc);
+      if (item.gallery && item.gallery.length) {
+        item.gallery.forEach(function(g) { imgs.push(g.src || g); });
+      }
+      if (!imgs.length) return;
+      _galImages = imgs;
+      _galIdx = 0;
+      document.getElementById('gal-title').textContent = item.title || '';
+      document.getElementById('gal-tag').textContent   = item.tag   || '';
+      _renderGal();
+      var modal = document.getElementById('gallery-modal');
+      modal.style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeGallery() {
+      document.getElementById('gallery-modal').style.display = 'none';
+      document.body.style.overflow = '';
+    }
+
+    function galNav(dir) {
+      _galIdx = (_galIdx + dir + _galImages.length) % _galImages.length;
+      _renderGal();
+    }
+
+    function _renderGal() {
+      document.getElementById('gal-img').src = _galImages[_galIdx];
+      document.getElementById('gal-counter').textContent = (_galIdx+1) + ' / ' + _galImages.length;
+      var prev = document.getElementById('gal-prev');
+      var next = document.getElementById('gal-next');
+      if (_galImages.length <= 1) { prev.hidden = true; next.hidden = true; }
+      else { prev.hidden = false; next.hidden = false; }
+      var strip = document.getElementById('gal-strip');
+      strip.innerHTML = _galImages.map(function(src, i) {
+        return '<button class="gal-thumb'+(i===_galIdx?' active':'')+'" onclick="galThumb('+i+')"><img src="'+src+'" alt=""/></button>';
+      }).join('');
+      var active = strip.querySelector('.active');
+      if (active) active.scrollIntoView({block:'nearest', inline:'center', behavior:'smooth'});
+    }
+
+    function galThumb(i) { _galIdx = i; _renderGal(); }
+
+    document.addEventListener('keydown', function(e) {
+      if (document.getElementById('gallery-modal').style.display !== 'flex') return;
+      if (e.key === 'Escape')      closeGallery();
+      if (e.key === 'ArrowLeft')   galNav(-1);
+      if (e.key === 'ArrowRight')  galNav(1);
+    });
   </script>
 
   <script>
