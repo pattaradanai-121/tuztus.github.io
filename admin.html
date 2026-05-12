@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin — TUZ Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --black: #0a0a0a; --white: #f0ece4; --red: #d62828;
+      --gray: #1a1a1a; --gray-mid: #2e2e2e;
+      --mono: 'DM Mono', monospace; --display: 'Bebas Neue', sans-serif;
+    }
+    body { background: var(--black); color: var(--white); font-family: var(--mono); min-height: 100vh; }
+
+    /* LOGIN */
+    #login-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; }
+    .login-box { background:var(--gray); border:1px solid var(--gray-mid); padding:3rem; width:360px; }
+    .login-title { font-family:var(--display); font-size:2.5rem; letter-spacing:0.1em; margin-bottom:0.4rem; }
+    .login-title span { color:var(--red); }
+    .login-sub { font-size:0.6rem; letter-spacing:0.25em; text-transform:uppercase; color:rgba(240,236,228,0.35); margin-bottom:2.5rem; }
+    .form-group { display:flex; flex-direction:column; gap:0.5rem; margin-bottom:1.5rem; }
+    label { font-size:0.58rem; letter-spacing:0.25em; text-transform:uppercase; color:rgba(240,236,228,0.45); }
+    input[type="password"], input[type="text"], textarea {
+      background:var(--black); border:1px solid var(--gray-mid); color:var(--white);
+      font-family:var(--mono); font-size:0.8rem; padding:0.75rem 1rem; outline:none;
+      transition:border-color 0.2s; width:100%;
+    }
+    input:focus, textarea:focus { border-color:var(--red); }
+    textarea { resize:vertical; min-height:80px; line-height:1.6; }
+    .error-msg { font-size:0.62rem; color:var(--red); letter-spacing:0.1em; margin-bottom:1rem; display:none; }
+    .error-msg.show { display:block; }
+
+    /* BUTTONS */
+    .btn {
+      background:var(--red); color:var(--white); border:none;
+      padding:0.85rem 2rem; font-family:var(--mono); font-size:0.68rem;
+      letter-spacing:0.2em; text-transform:uppercase; cursor:pointer;
+      transition:background 0.2s, transform 0.1s; width:100%;
+    }
+    .btn:hover { background:#ff3333; transform:translateY(-1px); }
+    .btn-ghost { background:transparent; border:1px solid var(--gray-mid); color:rgba(240,236,228,0.5); }
+    .btn-ghost:hover { background:var(--gray); color:var(--white); transform:none; }
+    .btn-danger { background:transparent; border:1px solid #8a1a1a; color:#d62828; }
+    .btn-danger:hover { background:rgba(214,40,40,0.1); transform:none; }
+    .btn-sm { padding:0.4rem 0.8rem; font-size:0.58rem; width:auto; }
+    .save-btn {
+      background:var(--red); color:var(--white); border:none;
+      padding:0.85rem 2.5rem; font-family:var(--mono); font-size:0.68rem;
+      letter-spacing:0.2em; text-transform:uppercase; cursor:pointer;
+      transition:background 0.2s; width:auto;
+      clip-path:polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+    }
+    .save-btn:hover { background:#ff3333; }
+
+    /* DASHBOARD */
+    #dashboard { display:none; min-height:100vh; }
+    .dash-layout { display:grid; grid-template-columns:220px 1fr; min-height:100vh; }
+
+    .sidebar {
+      background:var(--gray); border-right:1px solid var(--gray-mid);
+      display:flex; flex-direction:column; position:sticky; top:0; height:100vh;
+    }
+    .sidebar-logo { padding:2rem; font-family:var(--display); font-size:1.5rem; letter-spacing:0.15em; border-bottom:1px solid var(--gray-mid); }
+    .sidebar-logo span { color:var(--red); }
+    .sidebar-nav { padding:1.5rem 0; flex:1; list-style:none; }
+    .nav-btn {
+      display:flex; align-items:center; gap:0.8rem; padding:0.85rem 2rem;
+      width:100%; background:none; border:none; border-left:2px solid transparent;
+      color:rgba(240,236,228,0.4); font-family:var(--mono); font-size:0.62rem;
+      letter-spacing:0.2em; text-transform:uppercase; cursor:pointer; text-align:left;
+      transition:all 0.2s;
+    }
+    .nav-btn:hover { color:var(--white); background:rgba(240,236,228,0.03); }
+    .nav-btn.active { color:var(--red); border-left-color:var(--red); background:rgba(214,40,40,0.05); }
+    .sidebar-footer { padding:1.5rem 2rem; border-top:1px solid var(--gray-mid); display:flex; flex-direction:column; gap:0.75rem; }
+    .sidebar-footer a, .sidebar-footer button {
+      font-size:0.58rem; letter-spacing:0.2em; text-transform:uppercase;
+      color:rgba(240,236,228,0.3); text-decoration:none; background:none; border:none;
+      cursor:pointer; font-family:var(--mono); text-align:left; padding:0; transition:color 0.2s;
+    }
+    .sidebar-footer a:hover, .sidebar-footer button:hover { color:var(--white); }
+
+    .dash-main { padding:3rem; overflow-y:auto; }
+    .panel { display:none; max-width:800px; }
+    .panel.active { display:block; }
+    .panel-header { margin-bottom:2.5rem; padding-bottom:1.5rem; border-bottom:1px solid var(--gray-mid); }
+    .panel-title { font-family:var(--display); font-size:3rem; letter-spacing:0.05em; margin-bottom:0.4rem; }
+    .panel-subtitle { font-size:0.6rem; letter-spacing:0.2em; text-transform:uppercase; color:rgba(240,236,228,0.3); }
+
+    .field-row { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1.5rem; }
+    .field-row.single { grid-template-columns:1fr; }
+    .panel-actions { margin-top:2.5rem; padding-top:1.5rem; border-top:1px solid var(--gray-mid); display:flex; gap:1rem; align-items:center; }
+    .save-status { font-size:0.58rem; letter-spacing:0.2em; text-transform:uppercase; color:rgba(240,236,228,0.4); }
+    .save-status.ok { color:#4caf50; }
+
+    /* WORK EDITOR */
+    .work-cards-list { display:flex; flex-direction:column; gap:1px; background:var(--gray-mid); margin-bottom:1.5rem; }
+    .work-card-editor { background:var(--black); overflow:hidden; }
+    .wce-header { display:flex; align-items:center; justify-content:space-between; padding:1rem 1.5rem; cursor:pointer; user-select:none; transition:background 0.2s; }
+    .wce-header:hover { background:var(--gray); }
+    .wce-title { display:flex; align-items:center; gap:1rem; }
+    .wce-num { font-size:0.58rem; color:var(--red); letter-spacing:0.2em; min-width:28px; }
+    .wce-name { font-family:var(--display); font-size:1.2rem; letter-spacing:0.05em; }
+    .wce-badge { font-size:0.52rem; letter-spacing:0.2em; text-transform:uppercase; color:rgba(240,236,228,0.3); background:var(--gray-mid); padding:0.2rem 0.5rem; }
+    .wce-actions { display:flex; gap:0.5rem; align-items:center; }
+    .wce-arrow { font-size:0.7rem; color:rgba(240,236,228,0.3); transition:transform 0.2s; }
+    .wce-arrow.open { transform:rotate(180deg); }
+    .wce-body { display:none; padding:1.5rem; border-top:1px solid var(--gray-mid); }
+    .wce-body.open { display:block; }
+
+    .upload-area {
+      border:1px dashed var(--gray-mid); padding:2rem; text-align:center;
+      cursor:pointer; transition:border-color 0.2s; position:relative; margin-bottom:1.5rem;
+    }
+    .upload-area:hover { border-color:var(--red); }
+    .upload-area input[type="file"] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
+    .upload-preview { width:100%; max-height:200px; object-fit:cover; display:none; margin-bottom:0.75rem; }
+    .upload-preview.show { display:block; }
+    .upload-hint { font-size:0.6rem; letter-spacing:0.15em; text-transform:uppercase; color:rgba(240,236,228,0.3); }
+    .upload-remove { margin-top:0.5rem; display:none; }
+    .upload-remove.show { display:inline-block; }
+
+    .add-card-btn {
+      background:transparent; border:1px dashed var(--gray-mid);
+      color:rgba(240,236,228,0.4); font-family:var(--mono); font-size:0.62rem;
+      letter-spacing:0.2em; text-transform:uppercase; padding:1rem; width:100%;
+      cursor:pointer; transition:all 0.2s;
+    }
+    .add-card-btn:hover { border-color:var(--red); color:var(--red); }
+
+    /* SOCIAL ROWS */
+    .social-row { display:grid; grid-template-columns:1fr 1fr 1.5fr auto; gap:0.75rem; align-items:end; margin-bottom:0.75rem; }
+    .social-row .form-group { margin-bottom:0; }
+
+    .section-divider { border:none; border-top:1px solid var(--gray-mid); margin:2.5rem 0; }
+    .sub-title { font-family:var(--display); font-size:1.5rem; letter-spacing:0.05em; margin-bottom:1.5rem; color:rgba(240,236,228,0.6); }
+
+    /* TOAST */
+    .toast {
+      position:fixed; bottom:2rem; right:2rem; background:var(--gray);
+      border:1px solid var(--gray-mid); border-left:3px solid var(--red);
+      padding:1rem 1.5rem; font-size:0.65rem; letter-spacing:0.1em; text-transform:uppercase;
+      z-index:1000; transform:translateY(100px); opacity:0; transition:all 0.3s ease;
+    }
+    .toast.show { transform:translateY(0); opacity:1; }
+    .toast.ok { border-left-color:#4caf50; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <h1 class="login-title">T<span>.</span>UZ</h1>
+    <p class="login-sub" id="login-sub">Admin Access</p>
+    <div class="error-msg" id="err-msg"></div>
+
+    <div id="setup-form">
+      <p style="font-size:0.7rem;color:rgba(240,236,228,0.45);margin-bottom:1.5rem;line-height:1.8;">First time setup — create your admin password.</p>
+      <div class="form-group"><label>New Password</label><input type="password" id="np1" placeholder="Enter password"/></div>
+      <div class="form-group"><label>Confirm Password</label><input type="password" id="np2" placeholder="Confirm password"/></div>
+      <button class="btn" onclick="setupPassword()">Set Password</button>
+    </div>
+
+    <div id="login-form" style="display:none">
+      <div class="form-group"><label>Password</label><input type="password" id="lp" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+      <button class="btn" onclick="doLogin()">Enter Admin</button>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+  <div class="dash-layout">
+    <aside class="sidebar">
+      <div class="sidebar-logo">T<span>.</span>UZ <span style="font-size:0.75rem;color:rgba(240,236,228,0.25);letter-spacing:0.05em;">ADMIN</span></div>
+      <ul class="sidebar-nav">
+        <li><button class="nav-btn active" onclick="showPanel('hero',this)"><span>01</span>Hero</button></li>
+        <li><button class="nav-btn" onclick="showPanel('about',this)"><span>02</span>About</button></li>
+        <li><button class="nav-btn" onclick="showPanel('work',this)"><span>03</span>Work</button></li>
+        <li><button class="nav-btn" onclick="showPanel('contact',this)"><span>04</span>Contact</button></li>
+        <li><button class="nav-btn" onclick="showPanel('settings',this)"><span>05</span>Settings</button></li>
+      </ul>
+      <div class="sidebar-footer">
+        <a href="index.html" target="_blank">↗ View Site</a>
+        <button onclick="doLogout()">Logout</button>
+      </div>
+    </aside>
+
+    <main class="dash-main">
+
+      <!-- HERO -->
+      <div class="panel active" id="panel-hero">
+        <div class="panel-header">
+          <h2 class="panel-title">Hero</h2>
+          <p class="panel-subtitle">Main intro section at the top of the site</p>
+        </div>
+        <div class="field-row single"><div class="form-group"><label>Tag Line</label><input type="text" id="f-hero-tag" placeholder="Concept Art & Illustration"/></div></div>
+        <div class="field-row">
+          <div class="form-group"><label>Name — Line 1</label><input type="text" id="f-hero-main" placeholder="TUZ"/></div>
+          <div class="form-group"><label>Name — Line 2 (outline)</label><input type="text" id="f-hero-line2" placeholder="DRAWS"/></div>
+        </div>
+        <div class="field-row single"><div class="form-group"><label>Description</label><textarea id="f-hero-desc" rows="4"></textarea></div></div>
+        <div class="panel-actions">
+          <button class="save-btn" onclick="saveHero()">Save Changes</button>
+          <span class="save-status" id="st-hero"></span>
+        </div>
+      </div>
+
+      <!-- ABOUT -->
+      <div class="panel" id="panel-about">
+        <div class="panel-header">
+          <h2 class="panel-title">About</h2>
+          <p class="panel-subtitle">About section text and skills list</p>
+        </div>
+        <div class="field-row single"><div class="form-group"><label>Heading (one word/phrase per line)</label><textarea id="f-about-heading" rows="5"></textarea></div></div>
+        <div class="field-row single"><div class="form-group"><label>Bio Text</label><textarea id="f-about-text" rows="6"></textarea></div></div>
+        <div class="field-row">
+          <div class="form-group"><label>Skill 1</label><input type="text" id="f-sk1"/></div>
+          <div class="form-group"><label>Skill 2</label><input type="text" id="f-sk2"/></div>
+        </div>
+        <div class="field-row">
+          <div class="form-group"><label>Skill 3</label><input type="text" id="f-sk3"/></div>
+          <div class="form-group"><label>Skill 4</label><input type="text" id="f-sk4"/></div>
+        </div>
+        <div class="panel-actions">
+          <button class="save-btn" onclick="saveAbout()">Save Changes</button>
+          <span class="save-status" id="st-about"></span>
+        </div>
+      </div>
+
+      <!-- WORK -->
+      <div class="panel" id="panel-work">
+        <div class="panel-header">
+          <h2 class="panel-title">Work</h2>
+          <p class="panel-subtitle">Add, edit, or remove portfolio pieces</p>
+        </div>
+        <div class="work-cards-list" id="wce-list"></div>
+        <button class="add-card-btn" onclick="addCard()">+ Add New Project</button>
+        <div class="panel-actions">
+          <button class="save-btn" onclick="saveWork()">Save Changes</button>
+          <span class="save-status" id="st-work"></span>
+        </div>
+      </div>
+
+      <!-- CONTACT -->
+      <div class="panel" id="panel-contact">
+        <div class="panel-header">
+          <h2 class="panel-title">Contact</h2>
+          <p class="panel-subtitle">Social links and contact section text</p>
+        </div>
+        <div class="field-row single"><div class="form-group"><label>Heading (one line per break — 2nd line gets red accent)</label><textarea id="f-con-heading" rows="3"></textarea></div></div>
+        <div class="field-row single"><div class="form-group"><label>Sub Text</label><textarea id="f-con-sub" rows="3"></textarea></div></div>
+        <hr class="section-divider"/>
+        <h3 class="sub-title">Social Links</h3>
+        <div id="social-rows"></div>
+        <button class="add-card-btn" onclick="addSocial()">+ Add Social Link</button>
+        <div class="panel-actions">
+          <button class="save-btn" onclick="saveContact()">Save Changes</button>
+          <span class="save-status" id="st-contact"></span>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="panel" id="panel-settings">
+        <div class="panel-header">
+          <h2 class="panel-title">Settings</h2>
+          <p class="panel-subtitle">Footer text and admin password</p>
+        </div>
+        <div class="field-row single"><div class="form-group"><label>Footer Copyright Text</label><input type="text" id="f-footer"/></div></div>
+        <div class="panel-actions" style="margin-bottom:0">
+          <button class="save-btn" onclick="saveSettings()">Save Changes</button>
+          <span class="save-status" id="st-settings"></span>
+        </div>
+
+        <hr class="section-divider"/>
+        <h3 class="sub-title">Change Password</h3>
+        <div class="field-row single"><div class="form-group"><label>Current Password</label><input type="password" id="pw-cur"/></div></div>
+        <div class="field-row">
+          <div class="form-group"><label>New Password</label><input type="password" id="pw-new"/></div>
+          <div class="form-group"><label>Confirm New</label><input type="password" id="pw-con"/></div>
+        </div>
+        <div style="display:flex;gap:1rem;align-items:center">
+          <button class="save-btn" onclick="changePw()">Change Password</button>
+          <span class="save-status" id="st-pw"></span>
+        </div>
+
+        <hr class="section-divider"/>
+        <h3 class="sub-title" style="color:rgba(214,40,40,0.6)">Danger Zone</h3>
+        <p style="font-size:0.7rem;color:rgba(240,236,228,0.3);margin-bottom:1.5rem;line-height:1.8;">Reset all content back to defaults. This cannot be undone.</p>
+        <button class="save-btn" style="background:#5a1010" onclick="resetAll()">Reset All Content</button>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DKEY = 'tuzPortfolioData';
+const PKEY = 'tuzAdminHash';
+const SKEY = 'tuzAdminSession';
+const SYMS = ['✦','◈','⬡','◆','○','▲','◇','✧'];
+
+const DEFAULTS = {
+  hero: { tag:'Concept Art & Illustration', nameMain:'TUZ', nameLine2:'DRAWS', desc:"Hi, I'm Tus! I love drawing freely, exploring Concept Art and Illustration in my own way. My work tends to have a personal, sketchbook-like feel." },
+  about: { heading:'Always\nDrawing,\nAlways\nGrowing.', text:'"Hi, I\'m Tus! I love drawing freely, exploring Concept Art and Illustration in my own way. My work tends to have a personal, sketchbook-like feel. I\'m still practicing and growing every day, and I\'ve also dabbled in animation along the way."', skills:['Concept Art','Illustration','Sketchbook','Animation'] },
+  work: [
+    { id:1, tag:'Concept Art',  title:'Project One',   image:null, link:'', symbol:'✦' },
+    { id:2, tag:'Illustration', title:'Project Two',   image:null, link:'', symbol:'◈' },
+    { id:3, tag:'Sketchbook',   title:'Project Three', image:null, link:'', symbol:'⬡' }
+  ],
+  contact: { heading:"Let's\nConnect\nTogether.", sub:'Open for commissions, collaborations,\nand creative conversations.', social:[ {platform:'Instagram',handle:'@tuztuss',url:'https://instagram.com/tuztuss'}, {platform:'Facebook',handle:'Tuz Tus',url:'#'}, {platform:'YouTube',handle:'Tuz Tus',url:'#'} ] },
+  settings: { footerCopy:'© 2026 Pattaradanai Kampissamai — All rights reserved' }
+};
+
+// ── AUTH ──────────────────────────────────────────
+async function hash(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str + ':tuz-salt'));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+async function setupPassword() {
+  const p1 = document.getElementById('np1').value;
+  const p2 = document.getElementById('np2').value;
+  if (!p1)         return showErr('Enter a password.');
+  if (p1.length<4) return showErr('Minimum 4 characters.');
+  if (p1!==p2)     return showErr('Passwords do not match.');
+  localStorage.setItem(PKEY, await hash(p1));
+  enterDash();
+}
+
+async function doLogin() {
+  const p = document.getElementById('lp').value;
+  if ((await hash(p)) === localStorage.getItem(PKEY)) {
+    sessionStorage.setItem(SKEY, '1');
+    hideErr();
+    enterDash();
+  } else {
+    showErr('Incorrect password.');
+    document.getElementById('lp').value = '';
+    document.getElementById('lp').focus();
+  }
+}
+
+function doLogout() { sessionStorage.removeItem(SKEY); location.reload(); }
+function showErr(m) { const e=document.getElementById('err-msg'); e.textContent=m; e.classList.add('show'); }
+function hideErr()  { document.getElementById('err-msg').classList.remove('show'); }
+
+// ── DATA ──────────────────────────────────────────
+function getData() {
+  try { const r=localStorage.getItem(DKEY); return r ? JSON.parse(r) : deep(DEFAULTS); } catch { return deep(DEFAULTS); }
+}
+function saveData(d) { localStorage.setItem(DKEY, JSON.stringify(d)); }
+function deep(o) { return JSON.parse(JSON.stringify(o)); }
+
+// ── PANELS ───────────────────────────────────────
+function showPanel(name, btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function enterDash() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+  loadAll();
+}
+
+// ── LOAD ALL ──────────────────────────────────────
+function loadAll() {
+  const d = getData();
+  // hero
+  document.getElementById('f-hero-tag').value   = d.hero.tag;
+  document.getElementById('f-hero-main').value  = d.hero.nameMain;
+  document.getElementById('f-hero-line2').value = d.hero.nameLine2;
+  document.getElementById('f-hero-desc').value  = d.hero.desc;
+  // about
+  document.getElementById('f-about-heading').value = d.about.heading;
+  document.getElementById('f-about-text').value    = d.about.text;
+  ['f-sk1','f-sk2','f-sk3','f-sk4'].forEach((id,i) => {
+    document.getElementById(id).value = d.about.skills[i] || '';
+  });
+  // work
+  renderCards(d.work);
+  // contact
+  document.getElementById('f-con-heading').value = d.contact.heading;
+  document.getElementById('f-con-sub').value      = d.contact.sub;
+  renderSocials(d.contact.social);
+  // settings
+  document.getElementById('f-footer').value = d.settings.footerCopy;
+}
+
+// ── SAVE SECTIONS ─────────────────────────────────
+function saveHero() {
+  const d = getData();
+  d.hero.tag      = v('f-hero-tag');
+  d.hero.nameMain = v('f-hero-main');
+  d.hero.nameLine2= v('f-hero-line2');
+  d.hero.desc     = v('f-hero-desc');
+  saveData(d); ok('st-hero');
+}
+function saveAbout() {
+  const d = getData();
+  d.about.heading = document.getElementById('f-about-heading').value;
+  d.about.text    = v('f-about-text');
+  d.about.skills  = ['f-sk1','f-sk2','f-sk3','f-sk4'].map(id=>v(id)).filter(Boolean);
+  while(d.about.skills.length<4) d.about.skills.push('');
+  saveData(d); ok('st-about');
+}
+function saveWork() {
+  const d = getData();
+  d.work = collectCards();
+  saveData(d); ok('st-work');
+}
+function saveContact() {
+  const d = getData();
+  d.contact.heading = document.getElementById('f-con-heading').value;
+  d.contact.sub     = v('f-con-sub');
+  d.contact.social  = collectSocials();
+  saveData(d); ok('st-contact');
+}
+function saveSettings() {
+  const d = getData();
+  d.settings.footerCopy = v('f-footer');
+  saveData(d); ok('st-settings');
+}
+
+function v(id) { return document.getElementById(id).value.trim(); }
+function ok(statusId) {
+  toast('Saved!', true);
+  const el = document.getElementById(statusId);
+  el.textContent = 'Saved ✓'; el.classList.add('ok');
+  setTimeout(()=>{ el.textContent=''; el.classList.remove('ok'); }, 3000);
+}
+
+// ── WORK CARDS ────────────────────────────────────
+let uid = 200;
+
+function renderCards(items) {
+  const list = document.getElementById('wce-list');
+  list.innerHTML = '';
+  items.forEach((item, i) => appendCard(item, i, list));
+  uid = Math.max(uid, ...items.map(x=>x.id||0)) + 1;
+}
+
+function appendCard(item, idx, container) {
+  const d = document.createElement('div');
+  d.className = 'work-card-editor';
+  d.dataset.id = item.id;
+  d.dataset.image = item.image || '';
+  d.innerHTML = `
+    <div class="wce-header" onclick="toggleCard(this)">
+      <div class="wce-title">
+        <span class="wce-num">${pad(idx+1)}</span>
+        <span class="wce-name" id="prev-title-${item.id}">${esc(item.title)||'Untitled'}</span>
+        <span class="wce-badge" id="prev-tag-${item.id}">${esc(item.tag)||''}</span>
+      </div>
+      <div class="wce-actions">
+        <button class="btn btn-sm btn-danger" onclick="removeCard(this,event)">Remove</button>
+        <span class="wce-arrow">▼</span>
+      </div>
+    </div>
+    <div class="wce-body">
+      <div class="upload-area">
+        <input type="file" accept="image/*" onchange="handleUpload(this,${item.id})"/>
+        <img class="upload-preview${item.image?' show':''}" id="img-${item.id}" src="${item.image||''}"/>
+        <p class="upload-hint">${item.image?'Click to change image':'Click to upload image'}</p>
+        <button class="btn btn-sm btn-ghost upload-remove${item.image?' show':''}" id="rm-img-${item.id}" onclick="removeImage(${item.id},event)">Remove Image</button>
+      </div>
+      <div class="field-row">
+        <div class="form-group">
+          <label>Project Title</label>
+          <input type="text" class="ci-title" value="${esc(item.title)}" placeholder="Project name"
+            oninput="document.getElementById('prev-title-${item.id}').textContent=this.value||'Untitled'"/>
+        </div>
+        <div class="form-group">
+          <label>Category / Tag</label>
+          <input type="text" class="ci-tag" value="${esc(item.tag)}" placeholder="Concept Art"
+            oninput="document.getElementById('prev-tag-${item.id}').textContent=this.value"/>
+        </div>
+      </div>
+      <div class="field-row single">
+        <div class="form-group">
+          <label>Link URL (optional — clicking card opens this)</label>
+          <input type="text" class="ci-link" value="${esc(item.link||'')}" placeholder="https://..."/>
+        </div>
+      </div>
+    </div>`;
+  container.appendChild(d);
+}
+
+function toggleCard(hdr) {
+  hdr.nextElementSibling.classList.toggle('open');
+  hdr.querySelector('.wce-arrow').classList.toggle('open');
+}
+function removeCard(btn, e) {
+  e.stopPropagation();
+  if (!confirm('Remove this project?')) return;
+  btn.closest('.work-card-editor').remove();
+  renum();
+}
+function addCard() {
+  const list = document.getElementById('wce-list');
+  const n = list.children.length;
+  const item = { id:uid++, tag:'Artwork', title:'New Project', image:null, link:'', symbol:SYMS[n%SYMS.length] };
+  appendCard(item, n, list);
+  const last = list.lastElementChild;
+  last.querySelector('.wce-body').classList.add('open');
+  last.querySelector('.wce-arrow').classList.add('open');
+}
+function renum() {
+  document.querySelectorAll('.wce-num').forEach((el,i)=>{ el.textContent=pad(i+1); });
+}
+function collectCards() {
+  return Array.from(document.querySelectorAll('.work-card-editor')).map((el,i)=>{
+    const id = parseInt(el.dataset.id);
+    const img = document.getElementById('img-'+id);
+    const image = img && img.classList.contains('show') ? img.src : null;
+    return { id, title:el.querySelector('.ci-title').value.trim(), tag:el.querySelector('.ci-tag').value.trim(), link:el.querySelector('.ci-link').value.trim(), image, symbol:SYMS[i%SYMS.length] };
+  });
+}
+function handleUpload(input, id) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 4*1024*1024) { toast('Image too large (max 4 MB)', false); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('img-'+id);
+    img.src = e.target.result; img.classList.add('show');
+    const area = img.closest('.upload-area');
+    area.querySelector('.upload-hint').textContent = 'Click to change image';
+    document.getElementById('rm-img-'+id).classList.add('show');
+  };
+  reader.readAsDataURL(file);
+}
+function removeImage(id, e) {
+  e.stopPropagation();
+  const img = document.getElementById('img-'+id);
+  img.src=''; img.classList.remove('show');
+  document.getElementById('rm-img-'+id).classList.remove('show');
+  img.closest('.upload-area').querySelector('.upload-hint').textContent = 'Click to upload image';
+}
+
+// ── SOCIAL ROWS ───────────────────────────────────
+function renderSocials(items) {
+  document.getElementById('social-rows').innerHTML = '';
+  items.forEach(addSocialWith);
+}
+function addSocial() { addSocialWith({platform:'',handle:'',url:''}); }
+function addSocialWith(item) {
+  const d = document.createElement('div');
+  d.className = 'social-row';
+  d.innerHTML = `
+    <div class="form-group"><label>Platform</label><input type="text" class="sr-p" value="${esc(item.platform)}" placeholder="Instagram"/></div>
+    <div class="form-group"><label>Handle</label><input type="text" class="sr-h" value="${esc(item.handle)}" placeholder="@username"/></div>
+    <div class="form-group"><label>URL</label><input type="text" class="sr-u" value="${esc(item.url)}" placeholder="https://..."/></div>
+    <button class="btn btn-sm btn-ghost" onclick="this.closest('.social-row').remove()" style="margin-bottom:0.5rem">✕</button>`;
+  document.getElementById('social-rows').appendChild(d);
+}
+function collectSocials() {
+  return Array.from(document.querySelectorAll('.social-row')).map(r=>({
+    platform: r.querySelector('.sr-p').value.trim(),
+    handle:   r.querySelector('.sr-h').value.trim(),
+    url:      r.querySelector('.sr-u').value.trim()
+  })).filter(r=>r.platform);
+}
+
+// ── SETTINGS ─────────────────────────────────────
+async function changePw() {
+  const cur=document.getElementById('pw-cur').value, np=document.getElementById('pw-new').value, cp=document.getElementById('pw-con').value;
+  const st=document.getElementById('st-pw');
+  if ((await hash(cur)) !== localStorage.getItem(PKEY)) { st.textContent='Current password incorrect'; st.style.color='var(--red)'; return; }
+  if (!np||np.length<4)  { st.textContent='Min 4 characters'; st.style.color='var(--red)'; return; }
+  if (np!==cp)           { st.textContent='Passwords do not match'; st.style.color='var(--red)'; return; }
+  localStorage.setItem(PKEY, await hash(np));
+  ['pw-cur','pw-new','pw-con'].forEach(id=>document.getElementById(id).value='');
+  st.textContent='Updated ✓'; st.style.color='#4caf50';
+  setTimeout(()=>{ st.textContent=''; }, 3000);
+  toast('Password updated!', true);
+}
+function resetAll() {
+  if (!confirm('Reset ALL content to defaults?')) return;
+  if (!confirm('This cannot be undone. Are you sure?')) return;
+  localStorage.removeItem(DKEY);
+  loadAll();
+  toast('Content reset to defaults', false);
+}
+
+// ── TOAST ─────────────────────────────────────────
+function toast(msg, success) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (success?' ok':'');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// ── UTILS ─────────────────────────────────────────
+function esc(s) { return s ? String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
+function pad(n) { return String(n).padStart(2,'0'); }
+
+// ── INIT ──────────────────────────────────────────
+(function() {
+  const hasPw = !!localStorage.getItem(PKEY);
+  if (sessionStorage.getItem(SKEY) === '1') {
+    enterDash();
+  } else if (hasPw) {
+    document.getElementById('setup-form').style.display = 'none';
+    document.getElementById('login-form').style.display = 'block';
+    document.getElementById('login-sub').textContent = 'Admin Login';
+    setTimeout(()=>document.getElementById('lp').focus(), 100);
+  } else {
+    document.getElementById('login-sub').textContent = 'First Time Setup';
+  }
+})();
+</script>
+</body>
+</html>
